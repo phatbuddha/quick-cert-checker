@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MBG Certificate Checker</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f7f6; --paper: #fff; --ink: #17241f; --muted: #64736d;
+  --line: #dce5df; --soft: #edf4ef; --accent: #205b40; --accent-hover: #194930;
+  --good: #17663b; --good-bg: #e8f5ed; --bad: #a42f39; --bad-bg: #fceef0;
+  --shadow: 0 8px 26px #162b2010;
+}
+@media (prefers-color-scheme: dark) {
+  :root {color-scheme: dark; --bg:#111a16;--paper:#1a2620;--ink:#eff5f0;--muted:#aabbb1;--line:#354740;--soft:#23362a;--accent:#8bd5a7;--accent-hover:#abe5bc;--good:#97e3ad;--good-bg:#203d29;--bad:#ffabb2;--bad-bg:#402329;--shadow:none}
+}
+* {box-sizing:border-box}
+body {margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main {max-width:900px;margin:auto;padding:56px 24px 48px}
+header {display:flex;align-items:flex-start;gap:15px;margin-bottom:32px}
+.logo {display:grid;place-items:center;min-width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--paper);font-size:23px;font-weight:700}
+h1 {font-size:clamp(25px,4.2vw,36px);line-height:1.13;margin:0 0 7px;letter-spacing:-.04em}
+h2 {font-size:19px;letter-spacing:-.015em;margin:0}
+p {margin:0}
+.muted {color:var(--muted)}
+.card {background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:24px;margin-top:18px}
+#drop {border:1.5px dashed var(--line);border-radius:12px;padding:38px 20px;text-align:center;background:var(--soft);transition:background .12s,border .12s}
+#drop.over {background:var(--good-bg);border-color:var(--accent)}
+.drop-icon {font-size:29px;font-weight:650;color:var(--accent);line-height:1;margin-bottom:13px}
+#drop h2 {margin-bottom:5px}
+button,.button {font:inherit;font-weight:650;border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--paper);color:var(--ink)}
+button:hover,.button:hover {border-color:var(--accent)}
+button:focus-visible,summary:focus-visible,select:focus-visible,.button:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.primary {background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.primary:hover {background:var(--accent-hover);border-color:var(--accent-hover)}
+#choose {margin-top:19px}
+#file {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop-footer {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:17px;flex-wrap:wrap}
+.drop-footer p {font-size:13px}
+.linkbutton {border:0;background:transparent;color:var(--accent);padding:4px 0}
+#status {margin-top:12px}
+#result[hidden],#status[hidden],#details[hidden],#graphIssues[hidden] {display:none}
+.result-head {display:flex;align-items:center;gap:14px;padding:16px;border-radius:11px;margin-bottom:19px}
+.result-head.good {background:var(--good-bg);color:var(--good)}
+.result-head.bad {background:var(--bad-bg);color:var(--bad)}
+.result-head .mark {font-size:28px;font-weight:750;line-height:1}
+.result-head p {font-size:14px;margin-top:3px;overflow-wrap:anywhere}
+.summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.metric {border:1px solid var(--line);border-radius:10px;padding:13px}
+.metric span {display:block;color:var(--muted);font-size:12px}
+.metric strong {font-variant-numeric:tabular-nums;font-size:25px;line-height:1.3;letter-spacing:-.025em;overflow-wrap:anywhere}
+#conclusion {border:1px solid var(--line);padding:13px 15px;border-radius:10px;margin-bottom:20px}
+#graphIssues {color:var(--bad);margin:0 0 20px;padding:13px 15px;background:var(--bad-bg);border-radius:10px;overflow-wrap:anywhere}
+#graphIssues ul {margin:5px 0 0;padding-left:22px}
+.section-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px;flex-wrap:wrap}
+.section-head label {font-size:13px;color:var(--muted)}
+select {font:inherit;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
+.table-wrap {overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:430px}
+table {border-collapse:collapse;width:100%;text-align:left;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td {padding:10px 12px;border-bottom:1px solid var(--line)}
+th {background:var(--soft);position:sticky;top:0;font-size:12px;z-index:1}
+tr:last-child td {border-bottom:0}
+td:last-child {white-space:normal;min-width:200px;overflow-wrap:anywhere}
+.pass {color:var(--good);font-weight:650}
+.fail {color:var(--bad);font-weight:650}
+.actions {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+#timing {font-size:12px}
+details {margin-top:22px;color:var(--muted);font-size:13px}
+summary {cursor:pointer;font-weight:650;color:var(--ink)}
+pre {font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:14px;border:1px solid var(--line);border-radius:9px}
+details p {margin-top:8px}
+footer {margin-top:24px;font-size:12px;color:var(--muted)}
+@media(max-width:600px){main{padding:30px 14px}.card{padding:16px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}#drop{padding:29px 12px}header{gap:11px}.logo{min-width:37px;height:37px;font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo" aria-hidden="true">✓</div>
+  <div><h1>MBG Certificate Checker</h1><p class="muted">Verify minimum-time telephone broadcast schedules.</p></div>
+</header>
+<section class="card" aria-label="Select certificate">
+  <div id="drop">
+    <div class="drop-icon" aria-hidden="true">↓</div>
+    <h2>Drop your JSON certificate here</h2>
+    <p class="muted">or choose a file to check it instantly</p>
+    <input id="file" type="file" accept=".json,application/json" tabindex="-1">
+    <button id="choose" type="button" class="primary">Choose JSON file</button>
+  </div>
+  <div class="drop-footer">
+    <p class="muted">Files stay on your device. No uploads or external dependencies.</p>
+    <button id="example" class="linkbutton" type="button">Try a small example</button>
+  </div>
+  <p id="status" role="status" class="muted" hidden></p>
+</section>
+<section class="card" id="result" aria-label="Verification result" hidden>
+  <div id="resultHead" class="result-head">
+    <div id="mark" class="mark" aria-hidden="true"></div>
+    <div><h2 id="verdict"></h2><p id="filename"></p></div>
+  </div>
+  <div class="summary">
+    <div class="metric"><span>Vertices</span><strong id="vertices">—</strong></div>
+    <div class="metric"><span>Edges</span><strong id="edges">—</strong></div>
+    <div class="metric"><span>Optimal rounds</span><strong id="rounds">—</strong></div>
+    <div class="metric"><span>Origins passed</span><strong id="passed">—</strong></div>
+  </div>
+  <p id="conclusion"></p>
+  <div id="graphIssues" hidden><strong>Certificate errors</strong><ul id="errors"></ul></div>
+  <section id="details" hidden>
+    <div class="section-head"><h2>Broadcast schedules</h2>
+      <label>Show <select id="filter"><option value="all">All origins</option><option value="failed">Failed only</option><option value="passed">Passed only</option></select></label>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Origin</th><th>Status</th><th>Informed by round</th><th>Calls</th><th>Details</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </section>
+  <div class="actions"><span id="timing" class="muted"></span><button id="saveReport" type="button">Download verification report</button></div>
+</section>
+<details>
+  <summary>Certificate format &amp; verification rules</summary>
+  <p>Use an undirected simple graph with vertices numbered 0 through n−1. The certificate must provide one schedule per origin. Each schedule lists rounds; each round lists directed calls [sender, receiver].</p>
+<pre>{
+  "n": 2,
+  "edges": [[0, 1]],
+  "schedules": {
+    "0": [[[0, 1]]],
+    "1": [[[1, 0]]]
+  }
+}</pre>
+  <p>Each schedule must have exactly ⌈log₂(n)⌉ rounds. A sender must already know the message at the beginning of the round; the receiver must be uninformed. Calls must follow graph edges, with no vertex involved more than once per round. All vertices must be informed at the end.</p>
+  <p>A valid certificate establishes B(n) ≤ |E|. Proving that the graph is a minimum broadcast graph also requires a matching lower bound; this checker does not prove that lower bound.</p>
+</details>
+<footer>All verification is performed locally in your browser.</footer>
+</main>
+<script>
+"use strict";
+/* The verifier has no browser dependencies. It can also be executed with Node.js. */
+function verifyCertificate(data) {
+  const result = { valid: false, n: null, edges: null, rounds: null, passed: 0,
+    calls: 0, errors: [], origins: [], degreeDistribution: null, schedulesChecked: false };
+  const error = message => {
+    if (result.errors.length < 50) result.errors.push(message);
+    else if (result.errors.length === 50) result.errors.push("Further certificate errors omitted.");
+  };
+  const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  if (!isObject(data)) { error("Certificate must be a JSON object."); return result; }
+  const n = data.n;
+  if (!Number.isSafeInteger(n) || n < 1) { error("n must be a positive safe integer."); return result; }
+  result.n = n;
+  let capacity = 1, rounds = 0;
+  while (capacity < n) { capacity *= 2; rounds++; }
+  result.rounds = rounds;
+  const isVertex = x => Number.isSafeInteger(x) && x >= 0 && x < n;
+  const isPair = pair => Array.isArray(pair) && pair.length === 2 && pair.every(isVertex);
+  const edgeKey = (u, v) => u < v ? u + ":" + v : v + ":" + u;
+  const graph = new Set(), degrees = new Map();
+  if (!Array.isArray(data.edges)) error("edges must be an array of vertex pairs.");
+  else {
+    result.edges = data.edges.length;
+    for (let i = 0; i < data.edges.length; i++) {
+      const pair = data.edges[i];
+      if (!isPair(pair)) { error("Edge " + (i + 1) + " must contain two valid vertex IDs."); continue; }
+      const [u, v] = pair;
+      if (u === v) { error("Self-loop at edge " + (i + 1) + " (vertex " + u + ")."); continue; }
+      const key = edgeKey(u, v);
+      if (graph.has(key)) { error("Duplicate undirected edge: [" + u + ", " + v + "]."); continue; }
+      graph.add(key);
+      degrees.set(u, (degrees.get(u) || 0) + 1);
+      degrees.set(v, (degrees.get(v) || 0) + 1);
+    }
+    const distribution = {};
+    if (n > degrees.size) distribution[0] = n - degrees.size;
+    for (const degree of degrees.values()) distribution[degree] = (distribution[degree] || 0) + 1;
+    result.degreeDistribution = distribution;
+  }
+  if (!isObject(data.schedules)) error("schedules must be an object keyed by origin vertex.");
+  if (result.errors.length) return result;
+  const keys = Object.keys(data.schedules), validOrigins = [];
+  for (const key of keys) {
+    const origin = Number(key);
+    if (!isVertex(origin) || String(origin) !== key) error("Invalid origin key: " + JSON.stringify(key) + ".");
+    else validOrigins.push(origin);
+  }
+  validOrigins.sort((a, b) => a - b);
+  if (validOrigins.length !== n) {
+    const missing = [];
+    let next = 0;
+    for (const origin of validOrigins) {
+      while (next < origin && missing.length < 12) missing.push(next++);
+      if (missing.length === 12) break;
+      next = origin + 1;
+    }
+    while (next < n && missing.length < 12) missing.push(next++);
+    const missingCount = n - validOrigins.length;
+    error("Missing " + missingCount + " origin schedule(s): " + missing.join(", ") + (missingCount > missing.length ? ", …" : "") + ".");
+  }
+  // With a valid graph, inspect all provided valid-origin schedules, even if some are missing.
+  result.schedulesChecked = true;
+  for (const origin of validOrigins) {
+    const schedule = data.schedules[String(origin)];
+    const row = { origin, valid: false, informed: [1], calls: 0, error: null };
+    const fail = message => { row.error = message; };
+    if (!Array.isArray(schedule)) fail("Schedule must be an array of rounds.");
+    else if (schedule.length !== rounds) fail("Expected " + rounds + " rounds, found " + schedule.length + ".");
+    else {
+      const informed = new Set([origin]);
+      for (let i = 0; i < schedule.length && !row.error; i++) {
+        const calls = schedule[i], round = i + 1;
+        if (!Array.isArray(calls)) { fail("Round " + round + " must be an array of calls."); break; }
+        const participants = new Set(), receivers = [];
+        for (let j = 0; j < calls.length; j++) {
+          const pair = calls[j], prefix = "Round " + round + ", call " + (j + 1) + ": ";
+          if (!isPair(pair)) { fail(prefix + "expected two valid vertex IDs."); break; }
+          const [u, v] = pair, call = u + " → " + v + ".";
+          if (!graph.has(edgeKey(u, v))) { fail(prefix + "no graph edge for " + call); break; }
+          if (!informed.has(u)) { fail(prefix + "sender " + u + " was not informed before this round."); break; }
+          if (informed.has(v)) { fail(prefix + "receiver " + v + " is already informed."); break; }
+          if (participants.has(u) || participants.has(v)) { fail(prefix + "a vertex participates in multiple calls (" + call + ")"); break; }
+          participants.add(u); participants.add(v); receivers.push(v);
+        }
+        // Round boundaries are essential: no same-round relay is allowed.
+        if (row.error) break;
+        for (const v of receivers) informed.add(v);
+        row.calls += receivers.length;
+        row.informed.push(informed.size);
+      }
+      if (!row.error && informed.size !== n) {
+        const missing = [];
+        for (let v = 0; v < n && missing.length < 12; v++) if (!informed.has(v)) missing.push(v);
+        fail("Only " + informed.size + "/" + n + " vertices informed. Missing: " + missing.join(", ") + (n - informed.size > missing.length ? ", …" : "") + ".");
+      }
+    }
+    row.valid = row.error === null;
+    if (row.valid) result.passed++;
+    result.calls += row.calls;
+    result.origins.push(row);
+  }
+  result.valid = result.errors.length === 0 && result.passed === n;
+  return result;
+}
+function verifyJSON(text) {
+  let data;
+  try { data = JSON.parse(text.replace(/^\uFEFF/, "")); }
+  catch (e) {
+    return { valid:false, n:null, edges:null, rounds:null, passed:0, calls:0,
+      errors:["Invalid JSON: " + e.message], origins:[], degreeDistribution:null, schedulesChecked:false };
+  }
+  return verifyCertificate(data);
+}
+
+/* Browser interface */
+const $ = id => document.getElementById(id);
+let report = null, loadId = 0;
+function renderRows() {
+  const rows = $("rows"), filter = $("filter").value;
+  rows.replaceChildren();
+  const frag = document.createDocumentFragment();
+  for (const r of report.origins) {
+    if (filter === "failed" && r.valid || filter === "passed" && !r.valid) continue;
+    const tr = document.createElement("tr");
+    [r.origin, r.valid ? "Pass" : "Fail", r.informed.join(" → "), r.calls, r.error || "All vertices informed"].forEach((value,i) => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      if (i === 1) td.className = r.valid ? "pass" : "fail";
+      tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  }
+  if (!frag.childNodes.length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 5; td.textContent = "No matching schedules."; tr.appendChild(td); frag.appendChild(tr);
+  }
+  rows.appendChild(frag);
+}
+function displayResult(result, fileName, elapsed) {
+  report = { file: fileName, verificationTimeMs: Number(elapsed.toFixed(2)), ...result };
+  $("status").hidden = true; $("result").hidden = false;
+  $("resultHead").className = "result-head " + (result.valid ? "good" : "bad");
+  $("mark").textContent = result.valid ? "✓" : "×";
+  $("verdict").textContent = result.valid ? "Valid broadcast certificate" : "Invalid broadcast certificate";
+  $("filename").textContent = fileName;
+  $("vertices").textContent = result.n ?? "—";
+  $("edges").textContent = result.edges ?? "—";
+  $("rounds").textContent = result.rounds ?? "—";
+  $("passed").textContent = result.n === null || !result.schedulesChecked ? "—" : result.passed + "/" + result.n;
+  $("conclusion").textContent = result.valid
+    ? "B(" + result.n + ") ≤ " + result.edges + ". Every origin can broadcast in the optimal " + result.rounds + "-round time. A matching lower bound is required to prove minimality."
+    : "This certificate does not establish a broadcast graph. Inspect the errors and failed schedules below.";
+  $("graphIssues").hidden = result.errors.length === 0;
+  $("errors").replaceChildren(...result.errors.map(message => {const li=document.createElement("li");li.textContent=message;return li;}));
+  $("details").hidden = result.origins.length === 0;
+  $("filter").value = "all";
+  renderRows();
+  $("timing").textContent = result.calls.toLocaleString() + " calls in completed rounds · " + (elapsed < 1 ? "<1" : elapsed.toFixed(1)) + " ms verification";
+  $("result").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+async function checkFile(file) {
+  const id = ++loadId;
+  $("result").hidden = true;
+  $("status").hidden = false; $("status").textContent = "Checking " + file.name + "…";
+  try {
+    const text = await file.text();
+    if (id !== loadId) return;
+    const start = performance.now(), verified = verifyJSON(text);
+    displayResult(verified, file.name, performance.now() - start);
+  } catch (e) {
+    if (id !== loadId) return;
+    $("status").textContent = "Could not read the file: " + e.message;
+  }
+}
+$("choose").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", e => {
+  const file = e.target.files[0]; if (file) checkFile(file);
+  e.target.value = "";
+});
+for (const event of ["dragenter","dragover"]) $("drop").addEventListener(event,e=>{e.preventDefault();$("drop").classList.add("over");});
+$("drop").addEventListener("dragleave",e=>{if (!$("drop").contains(e.relatedTarget)) $("drop").classList.remove("over");});
+$("drop").addEventListener("drop",e=>{
+  e.preventDefault();$("drop").classList.remove("over");
+  const files=e.dataTransfer.files;
+  if(files.length===1) checkFile(files[0]);
+  else if(files.length>1){++loadId;$("result").hidden=true;$("status").hidden=false;$("status").textContent="Please drop one JSON certificate at a time.";}
+});
+// Prevent a file dropped outside the designated area from navigating away.
+window.addEventListener("dragover",e=>{if(e.dataTransfer?.types.includes("Files"))e.preventDefault();});
+window.addEventListener("drop",e=>{if(e.dataTransfer?.types.includes("Files"))e.preventDefault();});
+$("filter").addEventListener("change",renderRows);
+$("example").addEventListener("click",()=>{
+  ++loadId;
+  const sample={n:4,edges:[[0,1],[1,2],[2,3],[3,0]],schedules:{
+    "0":[[[0,1]],[[0,3],[1,2]]],
+    "1":[[[1,2]],[[1,0],[2,3]]],
+    "2":[[[2,3]],[[2,1],[3,0]]],
+    "3":[[[3,0]],[[3,2],[0,1]]]
+  }};
+  const start=performance.now(), verified=verifyCertificate(sample);
+  displayResult(verified,"Example: cycle C₄",performance.now()-start);
+});
+$("saveReport").addEventListener("click",()=>{
+  if (!report) return;
+  const blob=new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="verification-report.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+</script>
+</body>
+</html>
